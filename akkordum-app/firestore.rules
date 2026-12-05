@@ -1,0 +1,317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'rahimasim15@gmail.com'
+      );
+    }
+
+    function artistExists(artistIdInt) {
+      return exists(/databases/$(database)/documents/artists/$( string(artistIdInt) )) ||
+        existsAfter(/databases/$(database)/documents/artists/$( string(artistIdInt) ));
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidArtist(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'slug', 'genre', 'bio', 'authorUid', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'slug', 'genre', 'bio', 'coverUrl', 'authorUid', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is int && data.id >= 1 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+      data.bio is string && data.bio.size() <= 1000 &&
+      (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.isPublished is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAlbum(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'artistId', 'releaseYear', 'authorUid', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'artistId', 'releaseYear', 'coverUrl', 'authorUid', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is int && data.id >= 1 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+      data.artistId is int && data.artistId >= 1 &&
+      data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+      (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.isPublished is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSong(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'slug', 'artistId', 'artistName', 'artistSlug', 'artistGenre',
+        'albumId', 'albumTitle', 'albumYear', 'originalKey', 'capo', 'tempo',
+        'timeSignature', 'rhythmPattern', 'difficulty', 'chordProContent',
+        'viewsCount', 'isFeatured', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'slug', 'artistId', 'artistName', 'artistSlug', 'artistGenre', 'artistCoverUrl',
+        'albumId', 'albumTitle', 'albumYear', 'albumCoverUrl', 'coverUrl', 'originalKey', 'capo', 'tempo',
+        'timeSignature', 'rhythmPattern', 'difficulty', 'chordProContent',
+        'viewsCount', 'isFeatured', 'isPublished', 'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is int && data.id >= 1 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128 && data.slug.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.artistId is int && data.artistId >= 1 &&
+      data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 120 &&
+      data.artistSlug is string && data.artistSlug.size() >= 1 && data.artistSlug.size() <= 128 && data.artistSlug.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.artistGenre is string && data.artistGenre.size() >= 1 && data.artistGenre.size() <= 80 &&
+      (!('artistCoverUrl' in data) || (data.artistCoverUrl is string && data.artistCoverUrl.size() <= 500)) &&
+      data.albumId is int && data.albumId >= 0 &&
+      data.albumTitle is string && data.albumTitle.size() <= 150 &&
+      data.albumYear is int && data.albumYear >= 0 && data.albumYear <= 2100 &&
+      (!('albumCoverUrl' in data) || (data.albumCoverUrl is string && data.albumCoverUrl.size() <= 500)) &&
+      (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+      data.originalKey is string && data.originalKey.size() >= 1 && data.originalKey.size() <= 12 &&
+      data.capo is int && data.capo >= 0 && data.capo <= 12 &&
+      data.tempo is int && data.tempo >= 40 && data.tempo <= 240 &&
+      data.timeSignature is string && data.timeSignature.size() >= 1 && data.timeSignature.size() <= 10 &&
+      data.rhythmPattern is string && data.rhythmPattern.size() >= 1 && data.rhythmPattern.size() <= 40 &&
+      data.difficulty is string && data.difficulty.size() <= 20 && data.difficulty in ['Asan', 'Orta', 'Çətin'] &&
+      data.chordProContent is string && data.chordProContent.size() >= 1 && data.chordProContent.size() <= 15000 &&
+      data.viewsCount is int && data.viewsCount >= 0 &&
+      data.isFeatured is bool &&
+      data.isPublished is bool &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSongRequest(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'artistName', 'note', 'status', 'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'title', 'artistName', 'note', 'status', 'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is int && data.id >= 1 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 120 &&
+      data.note is string && data.note.size() <= 500 &&
+      data.status is string && data.status.size() <= 20 && data.status in ['pending', 'completed'] &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /artists/{artistId} {
+      allow get: if isValidId(artistId) && (
+        existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(artistId) &&
+        isValidArtist(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(artistId) &&
+        isValidArtist(incoming()) &&
+        (incoming().authorUid == existing().authorUid || isAdmin()) &&
+        (incoming().createdAt == existing().createdAt || isAdmin()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().authorUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'genre', 'bio', 'coverUrl', 'isPublished', 'updatedAt']))
+        );
+      allow delete: if isValidId(artistId) && isAdmin();
+    }
+
+    match /albums/{albumId} {
+      allow get: if isValidId(albumId) && (
+        existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(albumId) &&
+        isValidAlbum(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        artistExists(incoming().artistId);
+      allow update: if isVerifiedUser() &&
+        isValidId(albumId) &&
+        isValidAlbum(incoming()) &&
+        (incoming().authorUid == existing().authorUid || isAdmin()) &&
+        (incoming().createdAt == existing().createdAt || isAdmin()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().authorUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'releaseYear', 'coverUrl', 'isPublished', 'updatedAt']))
+        );
+      allow delete: if isValidId(albumId) && isAdmin();
+    }
+
+    match /songs/{songId} {
+      allow get: if isValidId(songId) && (
+        existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(songId) &&
+        isValidSong(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        artistExists(incoming().artistId);
+      allow update: if isVerifiedUser() &&
+        isValidId(songId) &&
+        isValidSong(incoming()) &&
+        (incoming().authorUid == existing().authorUid || isAdmin()) &&
+        (incoming().createdAt == existing().createdAt || isAdmin()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          // Action 1: Author editing song metadata, coverUrl, and ChordPro content (cannot self-approve)
+          (existing().authorUid == request.auth.uid &&
+            incoming().isPublished == existing().isPublished &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'slug', 'artistId', 'artistName', 'artistSlug', 'artistGenre', 'artistCoverUrl',
+              'albumId', 'albumTitle', 'albumYear', 'albumCoverUrl', 'coverUrl', 'originalKey', 'capo', 'tempo',
+              'timeSignature', 'rhythmPattern', 'difficulty', 'chordProContent',
+              'isFeatured', 'updatedAt'
+            ])) ||
+          // Action 2: Verified user incrementing view count by exactly 1
+          (existing().isPublished == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'updatedAt']) &&
+            incoming().viewsCount == existing().viewsCount + 1)
+        );
+      allow delete: if isValidId(songId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid)
+      );
+    }
+
+    match /songRequests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidSongRequest(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidSongRequest(incoming()) &&
+        (existing().status != 'completed' || isAdmin()) &&
+        (incoming().authorUid == existing().authorUid || isAdmin()) &&
+        (incoming().createdAt == existing().createdAt || isAdmin()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().authorUid == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'artistName', 'note', 'updatedAt']))
+        );
+      allow delete: if isValidId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid)
+      );
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (
+        (isVerifiedUser() && request.auth.uid == userId) ||
+        isAdmin()
+      );
+      allow list: if (isVerifiedUser() && existing().uid == request.auth.uid) || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (
+        (isVerifiedUser() && request.auth.uid == adminId) ||
+        isAdmin()
+      );
+      allow list: if isAdmin() && existing().uid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+  }
+}

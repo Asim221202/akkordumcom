@@ -1,0 +1,6 @@
+{
+  "name": "Akorlar.az — Mahnı Akkordları və ChordPro Platforması",
+  "description": "Azərbaycan və dünya mahnılarının ChordPro formatında akkordları, canlı transpoze, avto-skrol, gitara akkord diaqramları və idarəetmə paneli.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,440 @@
+{
+  "entities": {
+    "Artist": {
+      "title": "Artist",
+      "description": "Musical artist or band in the Akorlar.az catalog.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric identifier of the artist."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the artist or group."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "URL-safe slug for the artist."
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Musical genre of the artist."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Short biography of the artist."
+        },
+        "coverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "iTunes API cover photo URL for the artist."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of the creator."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the artist is publicly listed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["id", "name", "slug", "genre", "bio", "coverUrl", "authorUid", "isPublished", "createdAt", "updatedAt"]
+    },
+    "Album": {
+      "title": "Album",
+      "description": "Album associated with an artist.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric identifier of the album."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Title of the album."
+        },
+        "artistId": {
+          "type": "integer",
+          "description": "Numeric ID of the parent artist."
+        },
+        "releaseYear": {
+          "type": "integer",
+          "description": "Release year of the album."
+        },
+        "coverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "iTunes API cover artwork URL for the album."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of the creator."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the album is publicly listed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["id", "title", "artistId", "releaseYear", "coverUrl", "authorUid", "isPublished", "createdAt", "updatedAt"]
+    },
+    "Song": {
+      "title": "Song",
+      "description": "Song with lyrics, chords, and iTunes cover artwork.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric identifier of the song."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Song title."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "URL-safe identifier."
+        },
+        "artistId": {
+          "type": "integer",
+          "description": "Numeric ID of the artist."
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Denormalized artist name for fast catalog display."
+        },
+        "artistSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Denormalized artist slug."
+        },
+        "artistGenre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Denormalized artist genre."
+        },
+        "artistCoverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Denormalized artist cover artwork URL."
+        },
+        "albumId": {
+          "type": "integer",
+          "description": "Numeric ID of the album (0 if single)."
+        },
+        "albumTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "Denormalized album title."
+        },
+        "albumYear": {
+          "type": "integer",
+          "description": "Denormalized album year (0 if single)."
+        },
+        "albumCoverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Denormalized album cover artwork URL."
+        },
+        "coverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "iTunes API cover artwork URL for the song."
+        },
+        "originalKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "Original musical tonality (e.g., Am, Dm, Em)."
+        },
+        "capo": {
+          "type": "integer",
+          "description": "Recommended guitar capo fret (0-12)."
+        },
+        "tempo": {
+          "type": "integer",
+          "description": "Tempo in BPM (40-240)."
+        },
+        "timeSignature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Time signature (e.g., 4/4, 6/8)."
+        },
+        "rhythmPattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Strumming pattern."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Asan", "Orta", "Çətin"],
+          "maxLength": 20,
+          "description": "Playing difficulty level."
+        },
+        "chordProContent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15000,
+          "description": "Full song lyrics and chords."
+        },
+        "viewsCount": {
+          "type": "integer",
+          "description": "Total view counter."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether the song is featured on the catalog home."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the song is publicly visible in list queries."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "artistId",
+        "artistName",
+        "artistSlug",
+        "artistGenre",
+        "artistCoverUrl",
+        "albumId",
+        "albumTitle",
+        "albumYear",
+        "albumCoverUrl",
+        "coverUrl",
+        "originalKey",
+        "capo",
+        "tempo",
+        "timeSignature",
+        "rhythmPattern",
+        "difficulty",
+        "chordProContent",
+        "viewsCount",
+        "isFeatured",
+        "isPublished",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "User email address (PII)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "System-managed administrator membership record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin user UID."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin privilege was granted."
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "SongRequest": {
+      "title": "SongRequest",
+      "description": "User-submitted request asking admins to add a specific song's chords and lyrics to the catalog.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric identifier of the song request."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Requested song title."
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Requested artist name."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional note from the requester."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed"],
+          "maxLength": 20,
+          "description": "Status of the request."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "artistName",
+        "note",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/artists/{artistId}": {
+      "schema": { "$ref": "#/entities/Artist" },
+      "description": "Collection of musical artists and bands with iTunes cover photos."
+    },
+    "/albums/{albumId}": {
+      "schema": { "$ref": "#/entities/Album" },
+      "description": "Collection of musical albums with iTunes cover artwork."
+    },
+    "/songs/{songId}": {
+      "schema": { "$ref": "#/entities/Song" },
+      "description": "Collection of songs with chords, lyrics, and iTunes cover artwork."
+    },
+    "/songRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SongRequest" },
+      "description": "Collection of user song requests visible to the requester and admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents restricted to owner or admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted administrator lookup collection."
+    }
+  }
+}
